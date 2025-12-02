@@ -1,0 +1,10 @@
+101,The Pragmatic Programmer,Book,0.25
+102,Inception,DVD,0.50
+103,Python Crash Course,Book,0.25
+104,Interstellar,DVD,0.50
+105,Clean Code,Book,0.25
+106,The Lord of the Rings,Book,0.25
+107,The Matrix,DVD,0.50
+108,Artificial Intelligence: A Modern Approach,Book,0.30
+109,The Social Network,DVD,0.50
+110,Data Structures and Algorithms in C#,Book,0.30
