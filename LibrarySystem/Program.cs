@@ -14,7 +14,7 @@ class Program
     }
 
     // ========================= MENU LOOP =========================
-    static void MainMenu()
+     static void MainMenu()
     {
         int choice = 0;
 
@@ -31,180 +31,206 @@ class Program
             Console.WriteLine("8. Exit");
 
             Console.Write("Select an option: ");
-            int.TryParse(Console.ReadLine(), out choice);
+            string input = Console.ReadLine();
+            int.TryParse(input, out choice);
 
             Console.WriteLine();
 
-            switch (choice)
+            if (choice == 1)
             {
-                case 1: AddItem(); break;
-                case 2: ViewCatalog(); break;
-                case 3: CheckoutItem(); break;
-                case 4: ReturnItem(); break;
-                case 5: ViewReceipt(); break;
-                case 6: SaveCheckoutList(); break;
-                case 7: LoadCheckoutList(); break;
-                case 8: Console.WriteLine("Goodbye!"); break;
-                default: Console.WriteLine("Invalid choice."); break;
+                AddItem();
             }
+            else if (choice == 2)
+            {
+                ViewCatalog();
+            }
+            else if (choice == 3)
+            {
+                CheckoutItem();
+            }
+            else if (choice == 4)
+            {
+                ReturnItem();
+            }
+            else if (choice == 5)
+            {
+                ViewReceipt();
+            }
+            else if (choice == 6)
+            {
+                SaveCheckoutList();
+            }
+            else if (choice == 7)
+            {
+                LoadCheckoutList();
+            }
+            else if (choice == 8)
+            {
+                Console.WriteLine("Goodbye! Thank you for using the Campus Library Checkout System.");
+            }
+            else
+            {
+                Console.WriteLine("Invalid choice.");
+            }
+
+            Console.WriteLine();
         }
     }
 
     // ========================= CATALOG LOAD =========================
     static void LoadCatalog()
     {
-        if (!File.Exists("catalog.txt"))
+         if (File.Exists("catalog.txt"))
         {
-            Console.WriteLine("catalog.txt missing. Creating an empty catalog...");
-            File.WriteAllText("catalog.txt", "");
+            string[] lines = File.ReadAllLines("catalog.txt");
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim() == "") continue;
+
+                string[] parts = lines[i].Split(',');
+
+                int id = int.Parse(parts[0]);
+                string title = parts[1];
+                string type = parts[2];
+                double fee = double.Parse(parts[3]);
+
+                LibraryItem item = new LibraryItem(id, title, type, fee);
+                catalog.Add(item);
+            }
         }
-
-        string[] lines = File.ReadAllLines("catalog.txt");
-        foreach (var line in lines)
+        else
         {
-            if (string.IsNullOrWhiteSpace(line)) continue;
-
-            var parts = line.Split(',');
-            catalog.Add(new LibraryItem(
-                int.Parse(parts[0]),
-                parts[1],
-                parts[2],
-                double.Parse(parts[3])
-            ));
+            Console.WriteLine("No catalog.txt found, creating an empty file.");
+            File.WriteAllText("catalog.txt", "");
         }
     }
 
     // ========================= MENU FUNCTIONS =========================
 static void AddItem()
 {
-    // ID
-    int id;
-    while (true)
-    {
-        Console.Write("Enter ID: ");
-        var input = Console.ReadLine();
-        if (input != null && int.TryParse(input.Trim(), out id)) break;
-        Console.WriteLine("Invalid ID. Enter a whole number.");
-    }
+   Console.Write("Enter an ID for new Item: ");
+        int id = int.Parse(Console.ReadLine());
 
-    // Title
-    string title;
-    while (true)
-    {
-        Console.Write("Enter Title: ");
-        title = Console.ReadLine() ?? "";
-        if (!string.IsNullOrWhiteSpace(title)) break;
-        Console.WriteLine("Title cannot be empty.");
-    }
+        Console.Write("Enter a Title for New Item: ");
+        string title = Console.ReadLine();
 
-    // Type
-    string type;
-    while (true)
-    {
-        Console.Write("Enter Type (Book/DVD): ");
-        var typeInput = Console.ReadLine();
-        if (!string.IsNullOrWhiteSpace(typeInput))
-        {
-            type = typeInput;
-            break;
-        }
-        Console.WriteLine("Type cannot be empty.");
-    }
+        Console.Write("Enter the Item Type (Book/DVD): ");
+        string type = Console.ReadLine();
 
-    // Daily Late Fee (use invariant culture for consistent file format)
-    double fee;
-    while (true)
-    {
-        Console.Write("Enter Daily Late Fee: ");
-        var input = Console.ReadLine();
-        if (input != null && double.TryParse(input.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out fee)) break;
-        Console.WriteLine("Invalid fee. Use numeric format (e.g. 1.50).");
-    }
+        Console.Write("Enter Daily Late Fee for the New Item: ");
+        double fee = double.Parse(Console.ReadLine());
 
-    var item = new LibraryItem(id, title, type, fee);
-    catalog.Add(item);
+        LibraryItem item = new LibraryItem(id, title, type, fee);
+        catalog.Add(item);
 
-    File.AppendAllText("catalog.txt", $"{id},{title},{type},{fee.ToString(System.Globalization.CultureInfo.InvariantCulture)}{Environment.NewLine}");
+        File.AppendAllText("catalog.txt", $"{id},{title},{type},{fee}\n");
 
-    Console.WriteLine("Item added.");
+        Console.WriteLine("New Item added.");
 }
+
     static void ViewCatalog()
     {
         Console.WriteLine("===== Catalog Items =====");
-        foreach (var item in catalog)
-            Console.WriteLine(item);
+        for (int i = 0; i < catalog.Count; i++)
+        {
+            LibraryItem item = catalog[i];
+            Console.WriteLine(item.Id + " - " + item.Title + " (" + item.Type + ") Late Fee: $" + item.DailyLateFee);
+        }
     }
-
+    // ========================= CHECKOUT ITEM FUNCTION =========================
     static void CheckoutItem()
     {
-        Console.Write("Enter ID to check out: ");
-        int id;
-        var input = Console.ReadLine();
-        if (input == null || !int.TryParse(input.Trim(), out id))
+        Console.Write("Enter an item ID to check out: ");
+       int id = int.Parse(Console.ReadLine());
+
+        LibraryItem found = null;
+
+        // find the item
+        for (int i = 0; i < catalog.Count; i++)
         {
-            Console.WriteLine("Invalid ID.");
-            return;
+            if (catalog[i].Id == id)
+            {
+                found = catalog[i];
+                break;
+            }
         }
 
-        var item = catalog.Find(x => x.Id == id);
-        if (item == null)
+        if (found == null)
         {
             Console.WriteLine("Item not found.");
             return;
         }
 
-        // Check if already checked out
-        if (checkoutList.Exists(c => c.Item.Id == id))
+        // check if already checked out
+        for (int i = 0; i < checkoutList.Count; i++)
         {
-            Console.WriteLine("Item already checked out.");
-            return;
+            if (checkoutList[i].Item.Id == id)
+            {
+                Console.WriteLine("This item is already checked out.");
+                return;
+            }
         }
 
-        int loanDays = (item.Type == "DVD") ? 3 : 7;
-        var dueDate = DateTime.Now.AddDays(loanDays);
+        int daysAllowed = 7;
+        if (found.Type == "DVD")
+        {
+            daysAllowed = 3;
+        }
 
-        checkoutList.Add(new CheckoutItem(item, dueDate));
+        DateTime dueDate = DateTime.Now.AddDays(daysAllowed);
 
-        Console.WriteLine($"{item.Title} checked out. Due: {dueDate:yyyy-MM-dd}");
+        CheckoutItem c = new CheckoutItem(found, dueDate);
+        checkoutList.Add(c);
+
+        Console.WriteLine("Item has been checked out! Due on: " + dueDate.ToString("yyyy-MM-dd"));
     }
-
+    // ========================= RETURN ITEM FUNCTION =========================
     static void ReturnItem()
     {
-        Console.Write("Enter ID to return: ");
-        string input = Console.ReadLine() ?? "";
-        int id;
-        if (input == null || !int.TryParse(input.Trim(), out id))
+        Console.Write("Enter an item ID to return: ");
+          int id = int.Parse(Console.ReadLine());
+
+        CheckoutItem toRemove = null;
+
+        for (int i = 0; i < checkoutList.Count; i++)
         {
-            Console.WriteLine("Invalid ID.");
+            if (checkoutList[i].Item.Id == id)
+            {
+                toRemove = checkoutList[i];
+                break;
+            }
+        }
+
+        if (toRemove == null)
+        {
+            Console.WriteLine("Item not found in checkout list.");
             return;
         }
 
-        var checkoutItem = checkoutList.Find(c => c.Item.Id == id);
-
-        if (checkoutItem == null)
-        {
-            Console.WriteLine("Item not in checkout list.");
-            return;
-        }
-
-        checkoutList.Remove(checkoutItem);
-        Console.WriteLine("Item returned.");
+        checkoutList.Remove(toRemove);
+        Console.WriteLine("Item has been returned.");
     }
-
+    // ========================= SAVE CHECKOUT LIST FUNCTION =========================
     static void SaveCheckoutList()
     {
-        using (StreamWriter sw = new StreamWriter("myCheckouts.txt"))
+        StreamWriter writer = new StreamWriter("myCheckouts.txt");
+
+        for (int i = 0; i < checkoutList.Count; i++)
         {
-            foreach (var item in checkoutList)
-                sw.WriteLine(item.ToString());
+            writer.WriteLine(checkoutList[i].Item.Id + "," +
+                              checkoutList[i].Item.Title + "," +
+                              checkoutList[i].Item.Type + "," +
+                              checkoutList[i].DueDate.ToString("yyyy-MM-dd"));
         }
 
+        writer.Close();
         Console.WriteLine("Checkout list saved.");
     }
-
+    // ========================= LOAD CHECKOUT LIST FUNCTION =========================
     static void LoadCheckoutList()
     {
-        if (!File.Exists("myCheckouts.txt"))
+         if (!File.Exists("myCheckouts.txt"))
         {
             Console.WriteLine("No saved checkout list found.");
             return;
@@ -212,47 +238,55 @@ static void AddItem()
 
         checkoutList.Clear();
 
-        foreach (string line in File.ReadAllLines("myCheckouts.txt"))
-        {
-            var parts = line.Split(',');
+        string[] lines = File.ReadAllLines("myCheckouts.txt");
 
-            // Find the matching item in catalog
-            var item = catalog.Find(x => x.Id == int.Parse(parts[0]));
-            if (item != null)
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string[] parts = lines[i].Split(',');
+
+            int id = int.Parse(parts[0]);
+            string dueDateText = parts[3];
+            DateTime dueDate = DateTime.Parse(dueDateText);
+
+            // find corresponding item in catalog
+            LibraryItem match = null;
+            foreach (LibraryItem item in catalog)
             {
-                var due = DateTime.Parse(parts[3]);
-                checkoutList.Add(new CheckoutItem(item, due));
+                if (item.Id == id)
+                {
+                    match = item;
+                    break;
+                }
+            }
+
+            if (match != null)
+            {
+                checkoutList.Add(new CheckoutItem(match, dueDate));
             }
         }
 
         Console.WriteLine("Checkout list loaded.");
     }
-
+    // ========================= VIEW RECEIPT FUNCTION =========================
     static void ViewReceipt()
     {
-        Console.WriteLine("===== Checkout Receipt =====");
-
-        Console.Write("Enter number of days late for ALL items: ");
-        var input = Console.ReadLine() ?? "";
-        if (!int.TryParse(input.Trim(), out int late))
-        {
-            Console.WriteLine("Invalid input. Please enter a whole number.");
-            return;
-        }
+        Console.Write("Enter the number of late days for all items: ");
+        int lateDays = int.Parse(Console.ReadLine());
 
         double total = 0;
 
-        Console.WriteLine("ID   Title                        Type   Fee");
-        Console.WriteLine("----------------------------------------------");
+        Console.WriteLine("===== Checkout Receipt =====");
 
-        foreach (var c in checkoutList)
+        for (int i = 0; i < checkoutList.Count; i++)
         {
-            double fee = c.CalculateLateFee(late);
+            CheckoutItem c = checkoutList[i];
+            double fee = c.CalculateLateFee(lateDays);
             total += fee;
-            Console.WriteLine($"{c.Item.Id,-5}{c.Item.Title,-28}{c.Item.Type,-8}${fee:F2}");
+
+            Console.WriteLine(c.Item.Id + " - " + c.Item.Title + "  Fee: $" + fee);
         }
 
-        Console.WriteLine("----------------------------------------------");
-        Console.WriteLine($"Total Late Fees: ${total:F2}");
+        Console.WriteLine("---------------------------");
+        Console.WriteLine("Total Late Fees: $" + total);
     }
 }
